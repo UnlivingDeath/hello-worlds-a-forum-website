@@ -20,6 +20,13 @@ function requireAuth(req, res, next) {
   next();
 }
 
+function requireApiAuth(req, res, next) {
+  if (!req.session.user || !req.currentUser) {
+    return res.status(401).json({ error: 'Authentication required.' });
+  }
+  next();
+}
+
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.currentUser || !roles.includes(req.currentUser.role)) return res.status(403).send('Restricted page');
@@ -31,4 +38,4 @@ function isModerator(user) {
   return !!user && (user.role === 'admin' || user.role === 'creator');
 }
 
-module.exports = { attachUser, requireAuth, requireRole, isModerator };
+module.exports = { attachUser, requireAuth, requireApiAuth, requireRole, isModerator };

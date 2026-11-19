@@ -98,9 +98,9 @@
     </div>
     <!-- <div><%= c.body %></div> -->
      <div class="md-content"><%- md(c.body) %></div>
-    <% if (user && c.author.toString() === user.id) { %>
+    <% if ((user && c.author.toString() === user.id) || canModerate) { %>
       <div class="comment-owner-actions">
-        <a href="/posts/<%= post._id %>/comments/<%= c._id %>/edit">edit</a>
+        <% if (user && c.author.toString() === user.id) { %><a href="/posts/<%= post._id %>/comments/<%= c._id %>/edit">edit</a><% } %>
         <form action="/posts/<%= post._id %>/comments/<%= c._id %>/delete" method="POST" onsubmit="return confirm('Delete this comment?');" style="display:inline">
           <button type="submit" class="link-btn">delete</button>
         </form>
