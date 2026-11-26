@@ -1,8 +1,8 @@
 <%- include('partials/header', { title: 'Edit comment - hello worlds', query: '' , editor: true}) %>
 
 <div class="container">
-  <h1>Edit comment</h1>
-  <form class="form form-wide" action="/posts/<%= post._id %>/comments/<%= comment._id %>/edit" method="POST">
+  <h1><%= typeof heading !== 'undefined' ? heading : 'Edit comment' %></h1>
+  <form class="form form-wide" action="<%= typeof formAction !== 'undefined' ? formAction : `/posts/${post._id}/comments/${comment._id}/edit` %>" method="POST">
     <div class="field">
       <label for="body">comment</label>
       <textarea id="body" name="body" rows="4" data-markdown><%= comment.body %></textarea>
@@ -11,6 +11,7 @@
       <p class="error-text"><%= error %></p>
     <% } %>
     <button class="btn" type="submit">save changes</button>
+    <% if (typeof cancelUrl !== 'undefined') { %><a class="btn" href="<%= cancelUrl %>">cancel</a><% } %>
   </form>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.js"></script>

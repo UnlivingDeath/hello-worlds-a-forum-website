@@ -59,6 +59,15 @@
               <time><%= new Date(c.createdAt).toLocaleString() %></time>
             </div>
             <p><%= c.body %></p>
+            <% const profileCommentOwned = !!user && !!c.author?._id && c.author._id.toString() === user.id; %>
+            <% if (profileCommentOwned || canModerate) { %>
+              <div class="comment-owner-actions">
+                <% if (profileCommentOwned) { %><a href="/users/<%= profile._id %>/comments/<%= c._id %>/edit">edit</a><% } %>
+                <form action="/users/<%= profile._id %>/comments/<%= c._id %>/delete" method="POST" onsubmit="return confirm('Delete this profile comment?');" style="display:inline">
+                  <button type="submit" class="link-btn">delete</button>
+                </form>
+              </div>
+            <% } %>
           </article>
         <% }) %>
               <% if (profileCommentCount > 10) { %><button type="button" class="btn show-more-btn" data-show-more style="margin-top: 15px;">show more profile comments</button><% } %>

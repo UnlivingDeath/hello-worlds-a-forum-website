@@ -5,7 +5,7 @@ const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const ProfileComment = require('../models/ProfileComment');
 const Notification = require('../models/Notification');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, isModerator } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -36,7 +36,7 @@ router.get('/users/:id', async (req, res) => {
     ...profileCommentsLeft.map((comment) => ({ ...comment, commentKind: 'profile' })),
   ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
   const activityCommentCount = postCommentCount + profileCommentsLeftCount;
-  res.render('user', { profile, visibility, isOwner, created, createdCount, upvoted, upvotedCount, comments, activityCommentCount, profileComments, profileCommentCount, error: null });
+  res.render('user', { profile, visibility, isOwner, canModerate: isModerator(req.currentUser), created, createdCount, upvoted, upvotedCount, comments, activityCommentCount, profileComments, profileCommentCount, error: null });
 });
 
 router.post('/users/:id/settings', requireAuth, async (req, res) => {
@@ -64,6 +64,61 @@ router.post('/users/:id/comments', requireAuth, async (req, res) => {
     });
   }
   res.redirect(`/users/${profile._id}#profile-comments`);
+});
+
+router.get('/users/:id/comments/:commentId/edit', requireAuth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.commentId)) {
+    return res.status(404).render('404');
+  }
+  const comment = await ProfileComment.findOne({ _id: req.params.commentId, profile: req.params.id });
+  if (!comment) return res.status(404).render('404');
+  if (comment.author.toString() !== req.currentUser._id.toString()) {
+    return res.status(403).send('You can only edit your own profile comments');
+  }
+  res.render('edit-comment', {
+    comment,
+    error: null,
+    heading: 'Edit profile comment',
+    formAction: `/users/${req.params.id}/comments/${comment._id}/edit`,
+    cancelUrl: `/users/${req.params.id}#profile-comments`,
+  });
+});
+
+router.post('/users/:id/comments/:commentId/edit', requireAuth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.commentId)) {
+    return res.status(404).render('404');
+  }
+  const comment = await ProfileComment.findOne({ _id: req.params.commentId, profile: req.params.id });
+  if (!comment) return res.status(404).render('404');
+  if (comment.author.toString() !== req.currentUser._id.toString()) {
+    return res.status(403).send('You can only edit your own profile comments');
+  }
+  const body = typeof req.body.body === 'string' ? req.body.body.trim() : '';
+  if (!body || body.length > 2000) {
+    return res.status(400).render('edit-comment', {
+      comment,
+      error: 'Comment must contain 1 to 2000 characters.',
+      heading: 'Edit profile comment',
+      formAction: `/users/${req.params.id}/comments/${comment._id}/edit`,
+      cancelUrl: `/users/${req.params.id}#profile-comments`,
+    });
+  }
+  comment.body = body;
+  await comment.save();
+  res.redirect(`/users/${req.params.id}#profile-comments`);
+});
+
+router.post('/users/:id/comments/:commentId/delete', requireAuth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.commentId)) {
+    return res.status(404).render('404');
+  }
+  const comment = await ProfileComment.findOne({ _id: req.params.commentId, profile: req.params.id });
+  if (!comment) return res.status(404).render('404');
+  if (comment.author.toString() !== req.currentUser._id.toString() && !isModerator(req.currentUser)) {
+    return res.status(403).send('You cannot delete this profile comment');
+  }
+  await comment.deleteOne();
+  res.redirect(`/users/${req.params.id}#profile-comments`);
 });
 
 module.exports = router;
