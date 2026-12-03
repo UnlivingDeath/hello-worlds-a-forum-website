@@ -8,7 +8,7 @@ const swaggerSpec = swaggerJSDoc({
     info: {
       title: 'Forum API',
       version: '1.0.0',
-      description: 'Interactive documentation for the forum JSON API.',
+      description: 'Interactive documentation for the forum JSON API, server-rendered pages, and browser form submissions.',
     },
     servers: [{ url: '/' }],
     components: {
